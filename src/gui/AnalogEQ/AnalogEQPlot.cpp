@@ -180,7 +180,7 @@ AnalogEQPlot::AnalogEQPlot (State& pluginState,
                                                                   &hcp);
     lfControl.setColour (juce::Slider::thumbColourId, juce::Colours::goldenrod);
     lfControl.widthProportion = thumbSizeFactor;
-    lfControl.bandID = BandID::Low;
+    setBandID (lfControl, BandID::Low);
     addAndMakeVisible (lfControl);
 
     auto& lbControl = make_unique_component<SelectableDotSlider> (lowBoostControl,

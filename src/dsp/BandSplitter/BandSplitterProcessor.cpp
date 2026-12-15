@@ -23,13 +23,15 @@ void BandSplitterProcessor::prepare (const juce::dsp::ProcessSpec& spec)
                          [spec] (auto&& filter)
                          { filter.prepare (spec); });
 
+    size_t arenaBytesNeeded = 0;
     pfr::for_each_field (threeBandFilters,
-                         [spec] (auto&& filter)
-                         { filter.prepare (spec); });
+                         [spec, &arenaBytesNeeded] (auto&& filter)
+                         { arenaBytesNeeded = std::max (arenaBytesNeeded, filter.prepare (spec)); });
 
     pfr::for_each_field (fourBandFilters,
-                         [spec] (auto&& filter)
-                         { filter.prepare (spec); });
+                         [spec, &arenaBytesNeeded] (auto&& filter)
+                         { arenaBytesNeeded = std::max (arenaBytesNeeded, filter.prepare (spec)); });
+    crossoverArena.reset (arenaBytesNeeded);
 
     lowSpectrumAnalyserTask.prepareToPlay (spec.sampleRate, (int) spec.maximumBlockSize, (int) spec.numChannels);
     midSpectrumAnalyserTask.prepareToPlay (spec.sampleRate, (int) spec.maximumBlockSize, (int) spec.numChannels);
@@ -67,9 +69,9 @@ void BandSplitterProcessor::processBlock (const chowdsp::BufferView<const float>
 
     const auto processThreeBandFilter = [&] (auto& filter)
     {
-        filter.setLowCrossoverFrequency (params.cutoff->getCurrentValue());
-        filter.setHighCrossoverFrequency (params.cutoff2->getCurrentValue());
-        filter.processBlock (bufferIn, bufferLow, bufferMid, bufferHigh);
+        filter.setCrossoverFrequency (0, params.cutoff->getCurrentValue());
+        filter.setCrossoverFrequency (1, params.cutoff2->getCurrentValue());
+        filter.processBlock (bufferIn, { bufferLow, bufferMid, bufferHigh }, crossoverArena);
     };
 
     const auto processFourBandFilter = [&] (auto& filter)
@@ -77,7 +79,7 @@ void BandSplitterProcessor::processBlock (const chowdsp::BufferView<const float>
         filter.setCrossoverFrequency (0, params.cutoff->getCurrentValue());
         filter.setCrossoverFrequency (1, params.cutoff2->getCurrentValue());
         filter.setCrossoverFrequency (2, params.cutoff3->getCurrentValue());
-        filter.processBlock (bufferIn, { bufferLow, bufferLowMid, bufferHighMid, bufferHigh });
+        filter.processBlock (bufferIn, { bufferLow, bufferLowMid, bufferHighMid, bufferHigh }, crossoverArena);
     };
 
     const auto processCrossover = [&] (auto& bandFilters, auto& processFilter)

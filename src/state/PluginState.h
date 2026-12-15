@@ -2,6 +2,31 @@
 
 #include <pch.h>
 
+/**
+ * JSON serialization for juce::Point, used for chowdsp::StateValue<juce::Point<T>>.
+ * Serialized as [x, y], which matches the format from older versions of chowdsp_utils.
+ */
+template <typename T>
+struct nlohmann::adl_serializer<juce::Point<T>>
+{
+    static void to_json (json& j, const juce::Point<T>& point)
+    {
+        j = json::array ({ point.x, point.y });
+    }
+
+    static void from_json (const json& j, juce::Point<T>& point)
+    {
+        if (! j.is_array() || j.size() != 2)
+        {
+            jassertfalse; // the serialized data does not contain the correct number of elements!
+            point = {};
+            return;
+        }
+
+        point = { j[0].template get<T>(), j[1].template get<T>() };
+    }
+};
+
 namespace dsp
 {
 namespace eq

@@ -130,33 +130,23 @@ struct SplinePointsState : chowdsp::StateValueBase
 
     void reset() override { set (defaultValue); }
 
-    void serialize (chowdsp::JSONSerializer::SerializedType& serial) const override
+    // NOTE: the serialized format here matches the format from older versions of the plugin,
+    // so that old plugin states and presets can still be loaded!
+    [[nodiscard]] nlohmann::json serialize_json() const override
     {
-        serialize<chowdsp::JSONSerializer> (serial, *this);
+        return chowdsp::Serialization::serialize<chowdsp::JSONSerializer> (get());
     }
-    void deserialize (chowdsp::JSONSerializer::DeserializedType deserial) override
+
+    void deserialize_json (const nlohmann::json& deserial) override
     {
-        deserialize<chowdsp::JSONSerializer> (deserial, *this);
+        PointsContainer val {};
+        chowdsp::Serialization::deserialize<chowdsp::JSONSerializer> (deserial, val);
+        set (val);
     }
 
     const PointsContainer defaultValue;
 
 private:
-    template <typename Serializer>
-    static void serialize (typename Serializer::SerializedType& serial, const SplinePointsState& value)
-    {
-        Serializer::addChildElement (serial, value.name);
-        Serializer::addChildElement (serial, chowdsp::Serialization::serialize<Serializer> (value.get()));
-    }
-
-    template <typename Serializer>
-    static void deserialize (typename Serializer::DeserializedType deserial, SplinePointsState& value)
-    {
-        PointsContainer val {};
-        chowdsp::Serialization::deserialize<Serializer> (deserial, val);
-        value.set (val);
-    }
-
     PointsContainer currentValue;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SplinePointsState)
