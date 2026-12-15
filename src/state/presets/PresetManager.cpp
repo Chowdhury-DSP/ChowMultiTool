@@ -41,11 +41,13 @@ PresetManager::PresetManager (ChowMultiTool& plugin)
         nlohmann::json state;
         state[presetParamsTag] = saverLoader.savePresetParameters();
 
-        auto waveshaperExtraState = chowdsp::JSONSerializer::createBaseElement();
+        // waveshaper state is stored as a flat list: [name1, value1, name2, value2, ...]
+        auto waveshaperExtraState = nlohmann::json::array();
         pfr::for_each_field (*plugin.getState().nonParams.waveshaperExtraState,
                              [&waveshaperExtraState] (const auto& waveshaperStateField)
                              {
-                                 waveshaperStateField.serialize (waveshaperExtraState);
+                                 waveshaperExtraState.push_back (waveshaperStateField.name);
+                                 waveshaperExtraState.push_back (waveshaperStateField.serialize_json());
                              });
         state[presetWaveshaperStateTag] = std::move (waveshaperExtraState);
         return state;
@@ -57,23 +59,25 @@ PresetManager::PresetManager (ChowMultiTool& plugin)
 
         if (state.contains (presetWaveshaperStateTag))
         {
-            using Serializer = chowdsp::JSONSerializer;
             const auto& waveshaperExtraState = state[presetWaveshaperStateTag];
-            juce::StringArray namesThatHaveBeenDeserialized {};
-            if (const auto numNamesAndVals = Serializer::getNumChildElements (waveshaperExtraState); numNamesAndVals % 2 == 0)
+            std::vector<std::string_view> namesThatHaveBeenDeserialized {};
+            if (waveshaperExtraState.is_array() && waveshaperExtraState.size() % 2 == 0)
             {
-                for (int i = 0; i < numNamesAndVals; i += 2)
+                for (size_t i = 0; i < waveshaperExtraState.size(); i += 2)
                 {
-                    juce::String name {};
-                    chowdsp::Serialization::deserialize<Serializer> (Serializer::getChildElement (waveshaperExtraState, i), name);
-                    const auto valueDeserial = Serializer::getChildElement (waveshaperExtraState, i + 1);
+                    const auto& nameDeserial = waveshaperExtraState[i];
+                    if (! nameDeserial.is_string())
+                        continue;
+
+                    const auto name = nameDeserial.get<std::string_view>();
+                    const auto& valueDeserial = waveshaperExtraState[i + 1];
                     pfr::for_each_field (*plugin.getState().nonParams.waveshaperExtraState,
                                          [&name, &valueDeserial, &namesThatHaveBeenDeserialized] (auto& waveshaperStateField)
                                          {
-                                             if (name == chowdsp::toString (waveshaperStateField.name))
+                                             if (name == waveshaperStateField.name)
                                              {
-                                                 waveshaperStateField.deserialize (valueDeserial);
-                                                 namesThatHaveBeenDeserialized.add (name);
+                                                 waveshaperStateField.deserialize_json (valueDeserial);
+                                                 namesThatHaveBeenDeserialized.push_back (waveshaperStateField.name);
                                              }
                                          });
                 }
@@ -87,7 +91,8 @@ PresetManager::PresetManager (ChowMultiTool& plugin)
             pfr::for_each_field (*plugin.getState().nonParams.waveshaperExtraState,
                                  [&namesThatHaveBeenDeserialized] (auto& waveshaperStateField)
                                  {
-                                     if (! namesThatHaveBeenDeserialized.contains (chowdsp::toString (waveshaperStateField.name)))
+                                     if (std::find (namesThatHaveBeenDeserialized.begin(), namesThatHaveBeenDeserialized.end(), waveshaperStateField.name)
+                                         == namesThatHaveBeenDeserialized.end())
                                          waveshaperStateField.reset();
                                  });
         }

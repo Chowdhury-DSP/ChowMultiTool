@@ -126,11 +126,11 @@ private:
 
     struct ThreeBandFilters
     {
-        chowdsp::ThreeWayCrossoverFilter<float, 1> filter1;
-        chowdsp::ThreeWayCrossoverFilter<float, 2> filter2;
-        chowdsp::ThreeWayCrossoverFilter<float, 4> filter4;
-        chowdsp::ThreeWayCrossoverFilter<float, 8> filter8;
-        chowdsp::ThreeWayCrossoverFilter<float, 12> filter12;
+        chowdsp::CrossoverFilter<float, 1, 3> filter1;
+        chowdsp::CrossoverFilter<float, 2, 3> filter2;
+        chowdsp::CrossoverFilter<float, 4, 3> filter4;
+        chowdsp::CrossoverFilter<float, 8, 3> filter8;
+        chowdsp::CrossoverFilter<float, 12, 3> filter12;
     } threeBandFilters {};
 
     struct FourBandFilters
@@ -141,6 +141,9 @@ private:
         chowdsp::CrossoverFilter<float, 8, 4> filter8;
         chowdsp::CrossoverFilter<float, 12, 4> filter12;
     } fourBandFilters {};
+
+    // scratch memory for the multi-band crossover filters
+    chowdsp::ArenaAllocator<> crossoverArena;
 
     gui::SpectrumAnalyserTask lowSpectrumAnalyserTask;
     gui::SpectrumAnalyserTask midSpectrumAnalyserTask;

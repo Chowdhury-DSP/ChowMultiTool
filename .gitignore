@@ -8,5 +8,8 @@ bin/
 # IDE settings
 .vscode/
 .idea/
+.zed/
+.focus-config
+*.raddbg_project
 
 sim/

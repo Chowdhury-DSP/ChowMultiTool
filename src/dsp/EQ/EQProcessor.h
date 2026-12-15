@@ -33,6 +33,7 @@ struct EQToolParams : chowdsp::ParamHolder
     };
 
     EQParams eqParams {
+        this,
         {
             EQParams::EQBandParams { .bandIndex = 0,
                                      .bandParamPrefix = "eq_band_0",
